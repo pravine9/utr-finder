@@ -22,8 +22,8 @@ dropZone.addEventListener("dragleave", () => {
 dropZone.addEventListener("drop", (e) => {
   e.preventDefault();
   dropZone.classList.remove("drag-over");
-  const file = e.dataTransfer.files[0];
-  if (file) handleFile(file);
+  const files = Array.from(e.dataTransfer.files);
+  if (files.length > 0) handleFiles(files);
 });
 
 dropZone.addEventListener("click", () => fileInput.click());
@@ -36,79 +36,113 @@ dropZone.addEventListener("keydown", (e) => {
 });
 
 fileInput.addEventListener("change", () => {
-  const file = fileInput.files[0];
-  if (file) handleFile(file);
-  fileInput.value = ""; // reset so same file can be re-selected
+  const files = Array.from(fileInput.files);
+  if (files.length > 0) handleFiles(files);
+  fileInput.value = "";
 });
 
 // --- File processing ---
 
-async function handleFile(file) {
-  // Clear previous results
+async function handleFiles(files) {
   resultsEl.innerHTML = "";
   statusEl.textContent = "";
   statusEl.className = "";
   progressBar.classList.remove("visible");
 
-  // Validate file type
-  if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-    statusEl.textContent = "Please drop a PDF file.";
+  // Filter to PDFs only
+  const pdfFiles = files.filter(
+    (f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")
+  );
+  const skipped = files.length - pdfFiles.length;
+
+  if (pdfFiles.length === 0) {
+    statusEl.textContent = "Please drop PDF files.";
     statusEl.className = "status-error";
     return;
   }
 
-  try {
-    const arrayBuffer = await file.arrayBuffer();
-
-    const { text, pageWarning, usedOcr } = await extractText(
-      arrayBuffer,
-      onProgress
-    );
-
-    if (pageWarning) {
-      const warn = document.createElement("div");
-      warn.className = "page-warning";
-      warn.textContent = "Note: Only the first 20 pages were processed.";
-      resultsEl.appendChild(warn);
-    }
-
-    const matches = runExtractors(text);
-    displayResults(matches);
-  } catch (err) {
-    if (err.message === "password-protected") {
-      statusEl.textContent =
-        "This PDF is password-protected. Please provide an unlocked version.";
-    } else if (err.message === "unreadable") {
-      statusEl.textContent = "Could not read this PDF file.";
-    } else {
-      statusEl.textContent = "An error occurred processing this file.";
-      console.error(err);
-    }
-    statusEl.className = "status-error";
+  if (skipped > 0) {
+    const note = document.createElement("div");
+    note.className = "page-warning";
+    note.textContent = `${skipped} non-PDF file(s) skipped.`;
+    resultsEl.appendChild(note);
   }
+
+  for (let i = 0; i < pdfFiles.length; i++) {
+    const file = pdfFiles[i];
+    const fileLabel = pdfFiles.length > 1
+      ? `[${i + 1}/${pdfFiles.length}] ${file.name}: `
+      : "";
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+
+      const { text, pageWarning, usedOcr } = await extractText(
+        arrayBuffer,
+        (progress) => onProgress(progress, fileLabel)
+      );
+
+      // File heading when processing multiple files
+      if (pdfFiles.length > 1) {
+        const heading = document.createElement("div");
+        heading.className = "file-heading";
+        heading.textContent = file.name;
+        resultsEl.appendChild(heading);
+      }
+
+      if (pageWarning) {
+        const warn = document.createElement("div");
+        warn.className = "page-warning";
+        warn.textContent = "Note: Only the first 20 pages were processed.";
+        resultsEl.appendChild(warn);
+      }
+
+      const matches = runExtractors(text);
+      displayResults(matches);
+    } catch (err) {
+      const errorMsg = err.message === "password-protected"
+        ? `${file.name}: Password-protected. Please provide an unlocked version.`
+        : err.message === "unreadable"
+        ? `${file.name}: Could not read this PDF file.`
+        : `${file.name}: An error occurred processing this file.`;
+
+      const errorEl = document.createElement("div");
+      errorEl.className = "file-error";
+      errorEl.textContent = errorMsg;
+      resultsEl.appendChild(errorEl);
+
+      if (err.message !== "password-protected" && err.message !== "unreadable") {
+        console.error(file.name, err);
+      }
+    }
+  }
+
+  statusEl.textContent = "";
+  statusEl.className = "";
+  progressBar.classList.remove("visible");
 }
 
-function onProgress({ stage, percent, pageNum, totalOcrPages }) {
+function onProgress({ stage, percent, pageNum, totalOcrPages }, fileLabel = "") {
   switch (stage) {
     case "loading":
-      statusEl.textContent = "Loading PDF...";
+      statusEl.textContent = `${fileLabel}Loading PDF...`;
       statusEl.className = "";
       progressBar.classList.remove("visible");
       break;
     case "extracting":
-      statusEl.textContent = `Extracting text... ${percent}%`;
+      statusEl.textContent = `${fileLabel}Extracting text... ${percent}%`;
       statusEl.className = "";
       progressBar.classList.add("visible");
       progressFill.style.width = `${percent}%`;
       break;
     case "ocr-loading":
-      statusEl.textContent = "Scanned document detected. Loading OCR engine...";
+      statusEl.textContent = `${fileLabel}Scanned document detected. Loading OCR engine...`;
       statusEl.className = "status-ocr";
       progressBar.classList.add("visible");
       progressFill.style.width = "0%";
       break;
     case "ocr":
-      statusEl.textContent = `Running OCR... page ${pageNum} of ${totalOcrPages}`;
+      statusEl.textContent = `${fileLabel}Running OCR... page ${pageNum} of ${totalOcrPages}`;
       statusEl.className = "status-ocr";
       progressBar.classList.add("visible");
       progressFill.style.width = `${percent}%`;
@@ -129,7 +163,10 @@ function displayResults(matches) {
 
   if (matches.length === 0) {
     const names = getActiveExtractorNames().join(", ");
-    resultsEl.innerHTML = `<div class="no-results">No ${names} matches found in this document.</div>`;
+    const noRes = document.createElement("div");
+    noRes.className = "no-results";
+    noRes.textContent = `No ${names} matches found in this document.`;
+    resultsEl.appendChild(noRes);
     return;
   }
 
@@ -142,7 +179,6 @@ function displayResults(matches) {
     const badgeLabel =
       match.confidence === "high" ? "High confidence" : "Possible match";
 
-    // Show all locations where this value was found
     const locationsHtml = match.locations
       .map(
         (loc) =>

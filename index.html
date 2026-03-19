@@ -183,6 +183,21 @@
       margin-bottom: 4px;
     }
 
+    .file-heading {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a2e;
+      padding: 12px 0 4px;
+      border-bottom: 1px solid #e0e0e0;
+      margin-bottom: 8px;
+    }
+
+    .file-error {
+      color: #d32f2f;
+      font-size: 14px;
+      padding: 8px 0;
+    }
+
     .progress-bar {
       width: 100%;
       max-width: 560px;
@@ -218,11 +233,11 @@
     id="dropZone"
     tabindex="0"
     role="button"
-    aria-label="Drop a PDF file here or click to browse"
+    aria-label="Drop PDF files here or click to browse"
   >
-    <p>Drop a PDF file here</p>
+    <p>Drop PDF files here</p>
     <span class="hint">or click to browse</span>
-    <input type="file" class="file-input" id="fileInput" accept=".pdf,application/pdf">
+    <input type="file" class="file-input" id="fileInput" accept=".pdf,application/pdf" multiple>
   </div>
 
   <div id="status"></div>
