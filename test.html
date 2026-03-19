@@ -57,6 +57,17 @@
     // Test 8: Dedup collects all locations
     const t8 = runExtractors("UTR 1955839661 and again 1955839661");
     assert("Dedup keeps 1 result with 2 locations", t8[0]?.locations?.length === 2);
+
+    // Test 9: Spaced UTR format (HMRC style: 5 digits + space + 5 digits)
+    const t9 = runExtractors("Your UTR is 19558 39661");
+    assert("Spaced UTR → 1 result", t9.length === 1);
+    assert("Spaced UTR normalized to 1955839661", t9[0]?.value === "1955839661");
+    assert("Spaced UTR confidence is high", t9[0]?.confidence === "high");
+
+    // Test 10: Spaced and non-spaced same UTR dedup together
+    const t10 = runExtractors("UTR 19558 39661 and also 1955839661");
+    assert("Spaced + non-spaced dedup → 1 result", t10.length === 1);
+    assert("Deduped with 2 locations", t10[0]?.locations?.length === 2);
   </script>
 </body>
 </html>

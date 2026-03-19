@@ -10,13 +10,14 @@ const extractors = [
   {
     name: "UTR",
     description: "Unique Taxpayer Reference",
-    pattern: /\b\d{10}\b/g,
+    // Matches 10 consecutive digits OR 5 digits + space + 5 digits (HMRC format)
+    pattern: /\b\d{5}\s\d{5}\b|\b\d{10}\b/g,
     contextKeywords: ["utr", "unique taxpayer reference", "tax reference"],
     validate(match) {
       // HMRC modulus 11 check-digit algorithm
       // Weights: 6, 7, 8, 9, 10, 5, 4, 3, 2 applied to digits 2-10
       // Check digit is digit 1
-      const digits = match.split("").map(Number);
+      const digits = match.replace(/\s/g, "").split("").map(Number);
       const weights = [6, 7, 8, 9, 10, 5, 4, 3, 2];
       let sum = 0;
       for (let i = 0; i < 9; i++) {
@@ -60,16 +61,18 @@ export function runExtractors(text) {
     const regex = new RegExp(extractor.pattern.source, extractor.pattern.flags);
     let match;
     while ((match = regex.exec(text)) !== null) {
-      const value = match[0];
-      if (!extractor.validate(value)) continue;
+      const rawValue = match[0];
+      if (!extractor.validate(rawValue)) continue;
+      // Normalize: strip spaces so "12345 67890" becomes "1234567890"
+      const value = rawValue.replace(/\s/g, "");
 
       const confidence = getConfidence(
         text,
         match.index,
-        value.length,
+        rawValue.length,
         extractor.contextKeywords
       );
-      const context = getContext(text, match.index, value.length);
+      const context = getContext(text, match.index, rawValue.length);
 
       if (seen.has(value)) {
         const existing = seen.get(value);
