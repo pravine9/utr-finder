@@ -30,16 +30,19 @@ No build step. No framework. pdf.js and Tesseract.js loaded via CDN with pinned 
 ## PDF Text Extraction (`pdf-extractor.js`)
 
 **Primary: pdf.js (Mozilla)**
+
 - Loads PDF, iterates pages, extracts text content from each page
 - Fast and reliable for digitally generated PDFs (most HMRC letters)
 
 **Fallback: Tesseract.js (OCR)**
+
 - Triggers per-page when pdf.js returns fewer than 20 non-whitespace characters for that page
 - Renders the page to a canvas at 2x scale (~300 DPI equivalent) for reliable OCR
 - Shows progress bar during processing (~2-5 seconds per page)
 - Loaded lazily — only fetched from CDN when needed
 
 **Limits:**
+
 - Maximum 20 pages per PDF. Files exceeding this show a warning.
 
 ## Extractor Design (`extractors.js`)
@@ -59,7 +62,8 @@ Pluggable array of extractor objects. Each extractor defines:
 **UTR validation:** The `validate` function implements the HMRC modulus 11 check-digit algorithm (weights: 6, 7, 8, 9, 10, 5, 4, 3, 2) to filter out numbers that are not valid UTRs. This dramatically reduces false positives.
 
 **Confidence ranking:**
-- **High confidence**: Valid UTR that appears within 100 characters (before or after) of a context keyword
+
+- **High confidence**: Valid UTR that appears within 20 characters (before or after) of a context keyword
 - **Possible match**: Valid UTR without nearby keywords
 
 Results are deduplicated by value — each unique number shown once, with all locations listed. Sorted by confidence, high first.
@@ -73,12 +77,12 @@ Single-page layout:
 1. **Header** — App title + privacy note ("All processing happens in your browser. No data is uploaded.")
 2. **Drop zone** — Large, centred area. Accepts drag-and-drop or click-to-browse. PDF files only. Also accessible via keyboard (focusable, activates on Enter/Space).
 3. **Status area** — Shows current state:
-   - "Extracting text..." (pdf.js)
-   - "Scanned document detected. Running OCR... X%" (Tesseract.js)
+  - "Extracting text..." (pdf.js)
+  - "Scanned document detected. Running OCR... X%" (Tesseract.js)
 4. **Results area** — For each match:
-   - The matched value (e.g., `1234567890`) with a copy button
-   - Confidence label (High / Possible)
-   - Surrounding text context (~50 chars either side) so the user can verify
+  - The matched value (e.g., `1234567890`) with a copy button
+  - Confidence label (High / Possible)
+  - Surrounding text context (~50 chars either side) so the user can verify
 5. **No results state** — "No matches found in this document"
 
 ## Error Handling
@@ -92,6 +96,7 @@ Single-page layout:
 ## Local Development
 
 `package.json` includes a start script:
+
 ```json
 {
   "scripts": {
@@ -107,3 +112,4 @@ Run with `npm start` to launch a local server.
 - Add new extractors to `extractors.js` (NI number, tax codes, addresses, etc.)
 - `pdf-extractor.js` is reusable as a standalone module for other projects
 - The extractor pattern is portable — can be lifted into any JS project
+
