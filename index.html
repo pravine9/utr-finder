@@ -231,6 +231,13 @@
 
   <!-- pdf.js loaded as ESM import in pdf-extractor.js -->
   <!-- Tesseract.js loaded lazily by pdf-extractor.js only when OCR is needed -->
+  <script type="importmap">
+    {
+      "imports": {
+        "pdfjs-dist": "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.min.mjs"
+      }
+    }
+  </script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>
