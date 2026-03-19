@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Extractor Tests</title>
+  <style>
+    body { font-family: monospace; padding: 20px; }
+    .pass { color: green; }
+    .fail { color: red; }
+  </style>
+</head>
+<body>
+  <h1>Extractor Tests</h1>
+  <div id="results"></div>
+  <script type="module">
+    import { runExtractors } from "./js/extractors.js";
+
+    const results = document.getElementById("results");
+
+    function assert(name, condition) {
+      const el = document.createElement("div");
+      el.className = condition ? "pass" : "fail";
+      el.textContent = (condition ? "PASS" : "FAIL") + ": " + name;
+      results.appendChild(el);
+    }
+
+    // Test 1: Valid UTR near keyword → high confidence
+    const t1 = runExtractors("Your UTR is 1955839661");
+    assert("Valid UTR with keyword → 1 result", t1.length === 1);
+    assert("Value is 1955839661", t1[0]?.value === "1955839661");
+    assert("Confidence is high", t1[0]?.confidence === "high");
+
+    // Test 2: Valid UTR without keyword → possible
+    const t2 = runExtractors("Reference number: 1955839661");
+    assert("Valid UTR without keyword → possible", t2[0]?.confidence === "possible");
+
+    // Test 3: Invalid UTR (bad check digit) → no results
+    const t3 = runExtractors("UTR: 1234567890");
+    assert("Invalid check digit → 0 results", t3.length === 0);
+
+    // Test 4: 15-digit number should NOT match
+    const t4 = runExtractors("UTR: 123456789012345");
+    assert("15-digit number → 0 results", t4.length === 0);
+
+    // Test 5: Deduplication — single result
+    const t5 = runExtractors("UTR 1955839661 and again 1955839661");
+    assert("Duplicate UTR → 1 result", t5.length === 1);
+
+    // Test 6: No matches
+    const t6 = runExtractors("This letter has no numbers.");
+    assert("No numbers → 0 results", t6.length === 0);
+
+    // Test 7: Locations are captured
+    assert("Locations array is present", Array.isArray(t1[0]?.locations));
+    assert("First location has before/after", t1[0]?.locations[0]?.before !== undefined);
+
+    // Test 8: Dedup collects all locations
+    const t8 = runExtractors("UTR 1955839661 and again 1955839661");
+    assert("Dedup keeps 1 result with 2 locations", t8[0]?.locations?.length === 2);
+  </script>
+</body>
+</html>
