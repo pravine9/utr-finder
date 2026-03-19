@@ -1,0 +1,9 @@
+{
+  "name": "utr-finder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Client-side UTR extractor from HMRC PDF letters",
+  "scripts": {
+    "start": "npx serve ."
+  }
+}
