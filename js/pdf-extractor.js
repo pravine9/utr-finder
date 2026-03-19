@@ -3,6 +3,11 @@
 // onProgress({ stage, percent }) for UI updates
 // Tesseract.js is loaded lazily — only fetched when OCR is needed.
 
+import * as pdfjsLib from "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.min.mjs";
+
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.2.67/pdf.worker.min.mjs";
+
 const MIN_TEXT_CHARS = 20; // per-page threshold for OCR fallback
 const MAX_PAGES = 20;
 const OCR_SCALE = 2; // 2x scale ≈ 300 DPI
@@ -20,8 +25,6 @@ async function loadTesseract() {
 }
 
 export async function extractText(arrayBuffer, onProgress = () => {}) {
-  const pdfjsLib = window.pdfjsLib;
-  if (!pdfjsLib) throw new Error("pdf.js not loaded");
 
   onProgress({ stage: "loading", percent: 0 });
 

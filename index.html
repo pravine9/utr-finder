@@ -229,13 +229,7 @@
   <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
   <div id="results"></div>
 
-  <!-- pdf.js legacy build (UMD) — sets window.pdfjsLib global -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.9.155/pdf.min.js"></script>
-  <script>
-    // pdf.js worker setup — must be set before any pdf.js usage
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.9.155/pdf.worker.min.js";
-  </script>
+  <!-- pdf.js loaded as ESM import in pdf-extractor.js -->
   <!-- Tesseract.js loaded lazily by pdf-extractor.js only when OCR is needed -->
   <script type="module" src="js/app.js"></script>
 </body>
